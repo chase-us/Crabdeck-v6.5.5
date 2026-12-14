@@ -1,0 +1,130 @@
+{
+  "name": "Crabdeck Claw Cloud City",
+  "version": "6.6.3",
+  "release_codename": "Complete Sovereign Release",
+  "copyright": "Copyright (c) 2026 Christopher Clark",
+  "organization": "Fast Chase LLC",
+  "license": "MIT OR Apache-2.0",
+  "invariants": {
+    "CRABDECK_SAAS": 0,
+    "CRABDECK_LEGACY_BILLING": 0,
+    "CRABDECK_LLM_MODEL": "gemini-4-hydrogen",
+    "ENABLE_LIVE_WEBHOOKS": false,
+    "ENABLE_DESTRUCTIVE_TOOLS": false,
+    "blocked_models": ["gemini-4-argon", "gemini-1.5-flash", "gemini-1.5-pro", "gemini-2.0-flash"],
+    "max_payload_bytes": 262144,
+    "max_json_depth": 16,
+    "rule5_receipt_regex": "^rcpt_[a-f0-9]{12,64}$",
+    "quorum_policy": "2-of-3 Ed25519 (Local Hub + AWS KMS + Offline Galaxy Termux QR)"
+  },
+  "ports": {
+    "fastapi_http": 8080,
+    "websocket_rfc6902": 8081,
+    "express_gateway": 3000,
+    "express_control": 3001,
+    "redis_control": 6379,
+    "redis_telemetry": 6380,
+    "ollama_local": 11434,
+    "ollama_speculative": 11435,
+    "opik_trace": 5173
+  },
+  "telemetry_clamps": {
+    "rxjs_buffer_ms": 100,
+    "max_frame_ring": 500,
+    "target_fps": 60,
+    "max_patch_kbps": 15,
+    "never_drop_severities": [0, 1],
+    "pause_on_document_hidden": true
+  },
+  "wireguard_mesh": {
+    "subnet": "10.47.3.0/24",
+    "split_horizon_dns": "cognitive.crabdeck.internal",
+    "nodes": [
+      {
+        "id": "chase2x2",
+        "ip": "10.47.3.1",
+        "role": "Primary Local APU Hub",
+        "ram_limit_gb": 11.5,
+        "ram_pct_clamp": 85,
+        "thermal_clamp_c": 83,
+        "local_models": ["hermes3:3b", "crabdeck-sec:3b", "crabdeck-tsx:3b"]
+      },
+      {
+        "id": "macbook-air",
+        "ip": "10.47.3.2",
+        "role": "Operator Workstation & Quorum Key 1",
+        "ram_limit_gb": 14.0,
+        "ram_pct_clamp": 85,
+        "thermal_clamp_c": 80,
+        "local_models": ["hermes3:8b", "qwen3-coder:8b"]
+      },
+      {
+        "id": "galaxy-termux",
+        "ip": "10.47.3.3",
+        "role": "Galaxy A35 / Tab 9+ Muse Edge & QR Signer",
+        "app_id": "ai.hermesclaw.crabdeck",
+        "thermal_clamp_c": 40,
+        "battery_min_pct": 20,
+        "local_models": ["hermes3:3b-q4"]
+      }
+    ]
+  },
+  "budget_and_bandit": {
+    "default_circuit_breaker_usd": 2.5,
+    "min_circuit_breaker_usd": 0.5,
+    "max_circuit_breaker_usd": 25.0,
+    "fallback_local_model": "hermes3:3b",
+    "max_concurrent_default": 4,
+    "linucb_alpha": 0.35,
+    "bandit_priors": {
+      "hermes3:3b": { "weight": 0.84, "avg_latency_ms": 142, "reward_mean": 0.91 },
+      "crabdeck-sec:3b": { "weight": 0.89, "avg_latency_ms": 158, "reward_mean": 0.94 },
+      "crabdeck-tsx:3b": { "weight": 0.86, "avg_latency_ms": 151, "reward_mean": 0.92 },
+      "gemini-4-hydrogen": { "weight": 0.93, "avg_latency_ms": 380, "reward_mean": 0.96 },
+      "gemini-4-neon": { "weight": 0.95, "avg_latency_ms": 620, "reward_mean": 0.98 },
+      "gemini-4-carbon": { "weight": 0.97, "avg_latency_ms": 1180, "reward_mean": 0.99 },
+      "gemini-3.5-flash-lite": { "weight": 0.82, "avg_latency_ms": 195, "reward_mean": 0.89 },
+      "qwen4:35b-a3b": { "weight": 0.91, "avg_latency_ms": 490, "reward_mean": 0.95 }
+    }
+  },
+  "provider_clans": [
+    { "id": "google_gemini", "name": "Google Gemini", "color": "#00f3ff", "default_model": "gemini-4-hydrogen" },
+    { "id": "huggingface_open", "name": "Hugging Face Open Weights", "color": "#fbbf24", "default_model": "hf-smollm3-8b" },
+    { "id": "openai", "name": "OpenAI", "color": "#34d399", "default_model": "gpt-4.1-mini" },
+    { "id": "xai_grok", "name": "xAI Grok", "color": "#a78bfa", "default_model": "grok-3-fast" },
+    { "id": "anthropic_claude", "name": "Anthropic Claude", "color": "#f97316", "default_model": "claude-sonnet-4" },
+    { "id": "nous_hermes", "name": "Nous/Hermes", "color": "#38bdf8", "default_model": "hermes3:3b" },
+    { "id": "openclaw", "name": "OpenClaw", "color": "#FF4500", "default_model": "openclaw-exec-v6" },
+    { "id": "oss_frontier", "name": "Open-Source Frontier", "color": "#e879f9", "default_model": "qwen4:35b-a3b" }
+  ],
+  "districts": [
+    { "id": 1, "code": "D1", "name": "Code Yard", "token_share_pct": 14, "max_concurrent": 4, "color": "#00f3ff" },
+    { "id": 2, "code": "D2", "name": "TypeScript Row", "token_share_pct": 13, "max_concurrent": 4, "color": "#38bdf8" },
+    { "id": 3, "code": "D3", "name": "Workshop Py", "token_share_pct": 13, "max_concurrent": 4, "color": "#22d3ee" },
+    { "id": 4, "code": "D4", "name": "Power Grid", "token_share_pct": 12, "max_concurrent": 4, "color": "#fbbf24" },
+    { "id": 5, "code": "D5", "name": "Library & Court", "token_share_pct": 12, "max_concurrent": 4, "color": "#a78bfa" },
+    { "id": 6, "code": "D6", "name": "Zero-Trust Gates", "token_share_pct": 14, "max_concurrent": 4, "color": "#FF4500" },
+    { "id": 7, "code": "D7", "name": "Signal Tower", "token_share_pct": 11, "max_concurrent": 4, "color": "#34d399" },
+    { "id": 8, "code": "D8", "name": "Cloud Harbour", "token_share_pct": 11, "max_concurrent": 4, "color": "#60a5fa" },
+    { "id": 9, "code": "D9", "name": "Frontier Expansion", "token_share_pct": 0, "max_concurrent": 2, "color": "#e879f9" }
+  ],
+  "aws_edge": {
+    "cloudfront_tls_policy": "TLSv1.3_2025",
+    "waf_rate_limit_5m": 1000,
+    "efs_mount_path": "/var/lib/crabdeck",
+    "parquet_sync_interval_s": 60,
+    "kms_key_rotation": true,
+    "privatelink_endpoints": [
+      "secretsmanager",
+      "ecr.api",
+      "ecr.dkr",
+      "logs",
+      "monitoring",
+      "s3-gateway"
+    ],
+    "cloudwatch_composite": {
+      "ecs_memory_threshold_pct": 85,
+      "alb_5xx_threshold": 5
+    }
+  }
+}

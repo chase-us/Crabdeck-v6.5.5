@@ -1,0 +1,65 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "S3ParquetColdArchiveScoped",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::crabdeck-city-prod-parquet-*",
+        "arn:aws:s3:::crabdeck-city-prod-parquet-*/*"
+      ]
+    },
+    {
+      "Sid": "KmsCmkScopedDecryptAndDataKey",
+      "Effect": "Allow",
+      "Action": [
+        "kms:Decrypt",
+        "kms:GenerateDataKey",
+        "kms:DescribeKey"
+      ],
+      "Resource": "arn:aws:kms:us-east-1:*:key/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "crabdeck-claw-cloud-city"
+        }
+      }
+    },
+    {
+      "Sid": "SecretsManagerReadOnlyScoped",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:GetSecretValue"
+      ],
+      "Resource": "arn:aws:secretsmanager:us-east-1:*:secret:crabdeck/prod/*"
+    },
+    {
+      "Sid": "EfsAccessPointClientMount",
+      "Effect": "Allow",
+      "Action": [
+        "elasticfilesystem:ClientMount",
+        "elasticfilesystem:ClientWrite"
+      ],
+      "Resource": "arn:aws:elasticfilesystem:us-east-1:*:file-system/*",
+      "Condition": {
+        "Bool": {
+          "elasticfilesystem:AccessedViaMountTarget": "true"
+        }
+      }
+    },
+    {
+      "Sid": "CloudWatchMetricsAndLogsOnly",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "cloudwatch:PutMetricData"
+      ],
+      "Resource": "arn:aws:logs:us-east-1:*:log-group:/ecs/crabdeck-city-prod:*"
+    }
+  ]
+}

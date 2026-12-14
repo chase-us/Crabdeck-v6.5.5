@@ -1,0 +1,8 @@
+{
+  "name": "Crabdeck Claw Cloud City",
+  "description": "Crabdeck Claw Cloud City v6.6.3 — Cloud-native multi-agent control plane and War Room orchestrating 100+ autonomous LLM agents across 9 districts with RFC 6902 telemetry, Octo-Engine sub-swarms, District 6 automated red-teaming, Three.js 3D topology, AWS zero-trust infrastructure, Cloud SQL, Firestore, Google Workspace, and full Gemini AI intelligence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

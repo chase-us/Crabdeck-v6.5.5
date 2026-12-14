@@ -1,0 +1,40 @@
+# Crabdeck Claw Cloud City v6.6.3 — Local-to-AWS WireGuard Split-Horizon Hybrid Bridge
+# Connects local chase2x2 (10.47.3.1, <=11.5 GB RAM / <83C APU) to AWS ECS (cognitive.crabdeck.internal)
+# Copyright (c) 2026 Christopher Clark, Fast Chase LLC | License: MIT OR Apache-2.0
+services:
+  wireguard-mesh:
+    image: lscr.io/linuxserver/wireguard:latest
+    cap_add: [NET_ADMIN, SYS_MODULE]
+    environment:
+      WG_SUBNET: "10.47.3.0/24"
+      WG_LOCAL_IP: "10.47.3.1"
+      SPLIT_HORIZON_DNS: "cognitive.crabdeck.internal"
+    restart: unless-stopped
+
+  ollama-chase2x2:
+    image: ollama/ollama:latest
+    ports: ["127.0.0.1:11434:11434"]
+    environment:
+      OLLAMA_NUM_PARALLEL: "4"
+      OLLAMA_MAX_LOADED_MODELS: "2"
+      OLLAMA_KEEP_ALIVE: "5m"
+    deploy:
+      resources:
+        limits:
+          memory: 11500M
+    restart: unless-stopped
+
+  crabdeck-hybrid-router:
+    build:
+      context: ../..
+    environment:
+      CRABDECK_LOCAL_OLLAMA: "http://10.47.3.1:11434"
+      CRABDECK_SPECULATIVE_OLLAMA: "http://10.47.3.1:11435"
+      CRABDECK_AWS_BURST_DNS: "https://cognitive.crabdeck.internal"
+      CHASE2X2_RAM_CLAMP_PCT: "85"
+      CHASE2X2_THERMAL_CLAMP_C: "83"
+      CRABDECK_LLM_MODEL: "gemini-4-hydrogen"
+      CRABDECK_SAAS: "0"
+    ports: ["127.0.0.1:8080:8080", "127.0.0.1:8081:8081"]
+    depends_on: [wireguard-mesh, ollama-chase2x2]
+    restart: unless-stopped

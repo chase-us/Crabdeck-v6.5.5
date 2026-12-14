@@ -1,0 +1,106 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'baseblark44@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOperatorBookmark(data) {
+      return data.keys().hasAll(['ownerId', 'label', 'utcSlot', 'note', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'label', 'utcSlot', 'note', 'createdAt']) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId) &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 120 &&
+        data.utcSlot is int && data.utcSlot >= 0 && data.utcSlot <= 1439 &&
+        data.note is string && data.note.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCustomEndpoint(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'clan', 'baseUrl', 'modelId', 'districtId', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'name', 'clan', 'baseUrl', 'modelId', 'districtId', 'createdAt']) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.clan is string && data.clan.size() >= 1 && data.clan.size() <= 80 &&
+        data.baseUrl is string && data.baseUrl.size() >= 1 && data.baseUrl.size() <= 256 &&
+        data.modelId is string && data.modelId.size() >= 1 && data.modelId.size() <= 100 &&
+        data.districtId is int && data.districtId >= 1 && data.districtId <= 9 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidQuorumProposal(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'branchName', 'status', 'signatures', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'title', 'branchName', 'status', 'signatures', 'createdAt']) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.branchName is string && data.branchName.size() >= 1 && data.branchName.size() <= 120 &&
+        data.status is string && data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+        data.signatures is int && data.signatures >= 0 && data.signatures <= 3 &&
+        data.createdAt is timestamp;
+    }
+
+    match /operator_bookmarks/{bookmarkId} {
+      allow get: if isSignedIn() && isValidId(bookmarkId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(bookmarkId) && isValidOperatorBookmark(incoming()) && incoming().createdAt == request.time;
+      allow update: if isVerified() && isValidId(bookmarkId) && isValidOperatorBookmark(incoming()) &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['label', 'utcSlot', 'note']);
+      allow delete: if isVerified() && isValidId(bookmarkId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /custom_endpoints/{endpointId} {
+      allow get: if isSignedIn() && isValidId(endpointId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(endpointId) && isValidCustomEndpoint(incoming()) && incoming().createdAt == request.time;
+      allow update: if isVerified() && isValidId(endpointId) && isValidCustomEndpoint(incoming()) &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'clan', 'baseUrl', 'modelId', 'districtId']);
+      allow delete: if isVerified() && isValidId(endpointId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /quorum_proposals/{proposalId} {
+      allow get: if isSignedIn() && isValidId(proposalId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(proposalId) && isValidQuorumProposal(incoming()) && incoming().createdAt == request.time && incoming().status == 'PENDING';
+      allow update: if isVerified() && isValidId(proposalId) && isValidQuorumProposal(incoming()) &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        (existing().status == 'PENDING' || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'signatures']);
+      allow delete: if isVerified() && isValidId(proposalId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+  }
+}

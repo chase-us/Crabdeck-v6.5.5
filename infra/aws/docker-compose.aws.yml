@@ -1,0 +1,48 @@
+# Crabdeck Claw Cloud City v6.6.3 — Production AWS ECS/Docker Stack
+# Copyright (c) 2026 Christopher Clark, Fast Chase LLC | License: MIT OR Apache-2.0
+services:
+  redis-control:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--port", "6379", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"]
+    restart: unless-stopped
+
+  redis-telemetry:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--port", "6380", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports: ["127.0.0.1:6380:6380"]
+    restart: unless-stopped
+
+  crabdeck-fastapi:
+    build:
+      context: ../..
+      dockerfile: backend_py/Dockerfile
+    environment:
+      CRABDECK_SAAS: "0"
+      CRABDECK_LEGACY_BILLING: "0"
+      CRABDECK_LLM_MODEL: "gemini-4-hydrogen"
+      CRABDECK_CONTROL_REDIS_URL: "redis://redis-control:6379/0"
+      CRABDECK_TELEMETRY_REDIS_URL: "redis://redis-telemetry:6380/0"
+      CRABDECK_SQLITE_PATH: "/var/lib/crabdeck/crabdeck.db"
+    volumes:
+      - efs_crabdeck_state:/var/lib/crabdeck
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+    depends_on: [redis-control, redis-telemetry]
+    restart: unless-stopped
+
+  crabdeck-dashboard:
+    build:
+      context: ../..
+    environment:
+      PORT: "3000"
+      CRABDECK_LLM_MODEL: "gemini-4-hydrogen"
+      CRABDECK_SAAS: "0"
+      CRABDECK_LEGACY_BILLING: "0"
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [crabdeck-fastapi]
+    restart: unless-stopped
+
+volumes:
+  efs_crabdeck_state:

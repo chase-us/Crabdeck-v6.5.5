@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "OperatorBookmark": {
+      "title": "OperatorBookmark",
+      "description": "Named UTC time-travel snapshot bookmark saved by an authenticated Crabdeck operator.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "utcSlot": {
+          "type": "integer"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "label", "utcSlot", "note", "createdAt"]
+    },
+    "CustomEndpoint": {
+      "title": "CustomEndpoint",
+      "description": "Operator-registered custom OpenAI-compatible or local Ollama/vLLM endpoint.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "clan": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "baseUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "modelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "districtId": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "clan", "baseUrl", "modelId", "districtId", "createdAt"]
+    },
+    "QuorumProposal": {
+      "title": "QuorumProposal",
+      "description": "Operator-authored SKILL.md or District 9 Frontier citizen promotion proposal.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "branchName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED"]
+        },
+        "signatures": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "branchName", "status", "signatures", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/operator_bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/OperatorBookmark" },
+      "description": "User-scoped time-travel snapshot bookmarks."
+    },
+    "/custom_endpoints/{endpointId}": {
+      "schema": { "$ref": "#/entities/CustomEndpoint" },
+      "description": "User-scoped custom BYO model endpoint registrations."
+    },
+    "/quorum_proposals/{proposalId}": {
+      "schema": { "$ref": "#/entities/QuorumProposal" },
+      "description": "User-scoped SKILL.md and Frontier promotion proposals."
+    }
+  }
+}
